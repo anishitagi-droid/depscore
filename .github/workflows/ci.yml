@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        # 3.9 is the floor declared in pyproject.toml; 3.11+ drops the
+        # tomli backport in favor of stdlib tomllib (see depscore/config.py) —
+        # testing both ends catches version-specific breakage in that path.
+        python-version: ["3.9", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install depscore with dev + github extras
+        run: pip install -e ".[github,dev]"
+
+      - name: Run tests
+        run: pytest tests/ -v --cov=depscore --cov-report=term-missing
+
+      - name: Check for unused imports / dead code (pyflakes)
+        run: |
+          pip install pyflakes
+          python -m pyflakes depscore/ tests/
