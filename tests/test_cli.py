@@ -11,7 +11,6 @@ import json
 import subprocess
 from pathlib import Path
 
-from click.testing import CliRunner
 
 from depscore.cli import main
 
@@ -57,9 +56,8 @@ def _build_repo(tmp_path: Path) -> Path:
     return repo
 
 
-def test_report_ranks_bug_linked_file_highest(tmp_path: Path):
+def test_report_ranks_bug_linked_file_highest(tmp_path: Path, runner):
     repo = _build_repo(tmp_path)
-    runner = CliRunner()
     result = runner.invoke(main, ["report", "--repo", str(repo), "--since", "10 years ago", "--format", "json"])
 
     assert result.exit_code == 0, result.output
@@ -69,9 +67,8 @@ def test_report_ranks_bug_linked_file_highest(tmp_path: Path):
     assert payload["files"][0]["incident_count"] == 3
 
 
-def test_ignored_files_are_excluded_from_the_report(tmp_path: Path):
+def test_ignored_files_are_excluded_from_the_report(tmp_path: Path, runner):
     repo = _build_repo(tmp_path)
-    runner = CliRunner()
     result = runner.invoke(main, ["report", "--repo", str(repo), "--since", "10 years ago", "--format", "json"])
 
     assert result.exit_code == 0, result.output
@@ -80,12 +77,11 @@ def test_ignored_files_are_excluded_from_the_report(tmp_path: Path):
     assert "vendored/third_party.py" not in paths
 
 
-def test_config_file_weights_are_applied(tmp_path: Path):
+def test_config_file_weights_are_applied(tmp_path: Path, runner):
     repo = _build_repo(tmp_path)
     (repo / ".depscore.toml").write_text(
         "[weights]\nincidents = 0.0\nchurn = 0.0\ncomplexity = 1.0\n", encoding="utf-8"
     )
-    runner = CliRunner()
     result = runner.invoke(main, ["report", "--repo", str(repo), "--since", "10 years ago", "--format", "json"])
 
     assert result.exit_code == 0, result.output
@@ -95,10 +91,9 @@ def test_config_file_weights_are_applied(tmp_path: Path):
     assert payload["files"][0]["path"] != "risky.py" or payload["files"][0]["complexity_norm"] == 1.0
 
 
-def test_cli_weights_flag_overrides_config_file(tmp_path: Path):
+def test_cli_weights_flag_overrides_config_file(tmp_path: Path, runner):
     repo = _build_repo(tmp_path)
     (repo / ".depscore.toml").write_text("[weights]\nincidents = 0.0\n", encoding="utf-8")
-    runner = CliRunner()
     result = runner.invoke(
         main,
         [
@@ -111,47 +106,42 @@ def test_cli_weights_flag_overrides_config_file(tmp_path: Path):
     assert payload["files"][0]["path"] == "risky.py"
 
 
-def test_markdown_and_table_formats_do_not_crash(tmp_path: Path):
+def test_markdown_and_table_formats_do_not_crash(tmp_path: Path, runner):
     repo = _build_repo(tmp_path)
-    runner = CliRunner()
     for fmt in ["markdown", "table"]:
         result = runner.invoke(main, ["report", "--repo", str(repo), "--since", "10 years ago", "--format", fmt])
         assert result.exit_code == 0, result.output
         assert "risky.py" in result.output
 
 
-def test_no_commits_in_window_gives_clean_error(tmp_path: Path):
+def test_no_commits_in_window_gives_clean_error(tmp_path: Path, runner):
     repo = _build_repo(tmp_path)
-    runner = CliRunner()
     result = runner.invoke(main, ["report", "--repo", str(repo), "--since", "2099-01-01"])
     assert result.exit_code != 0
-    assert "No commits found" in result.output
+    assert "No commits found" in result.stderr
 
 
-def test_deleted_file_is_excluded_from_report(tmp_path: Path):
+def test_deleted_file_is_excluded_from_report(tmp_path: Path, runner):
     repo = _build_repo(tmp_path)
     # risky.py has heavy bug history from _build_repo, but if it's deleted
     # afterward it shouldn't show up as an actionable "risk" entry.
     _run("git", "rm", "-q", "risky.py", cwd=repo)
     _run("git", "commit", "-q", "-m", "remove risky.py entirely", cwd=repo)
 
-    runner = CliRunner()
     result = runner.invoke(main, ["report", "--repo", str(repo), "--since", "10 years ago", "--format", "json"])
     assert result.exit_code == 0, result.output
     paths = {f["path"] for f in json.loads(result.stdout)["files"]}
     assert "risky.py" not in paths
 
 
-def test_negative_top_is_rejected(tmp_path: Path):
+def test_negative_top_is_rejected(tmp_path: Path, runner):
     repo = _build_repo(tmp_path)
-    runner = CliRunner()
     result = runner.invoke(main, ["report", "--repo", str(repo), "--since", "10 years ago", "--top", "-1"])
     assert result.exit_code != 0
 
 
-def test_zero_sum_weights_gives_clean_error(tmp_path: Path):
+def test_zero_sum_weights_gives_clean_error(tmp_path: Path, runner):
     repo = _build_repo(tmp_path)
-    runner = CliRunner()
     result = runner.invoke(
         main,
         [
@@ -160,4 +150,4 @@ def test_zero_sum_weights_gives_clean_error(tmp_path: Path):
         ],
     )
     assert result.exit_code != 0
-    assert "positive" in result.output
+    assert "positive" in result.stderr
