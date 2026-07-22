@@ -42,15 +42,13 @@ jobs:
       # on the actual string handles real newlines correctly.
       - name: Debug -- show pytest output on failure
         if: failure()
-        run: |
-          python -c "
-import subprocess
-result = subprocess.run(['pytest', 'tests/', '-v', '--tb=long'], capture_output=True, text=True)
-output = (result.stdout + result.stderr)[-4000:]
-print(output)
-encoded = output.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
-print(f'::error::{encoded}')
-"
+        run: >
+          python -c "import subprocess;
+          result = subprocess.run(['pytest', 'tests/', '-v', '--tb=long'], capture_output=True, text=True);
+          output = (result.stdout + result.stderr)[-4000:];
+          print(output);
+          encoded = output.replace('%', '%25').replace(chr(13), '%0D').replace(chr(10), '%0A');
+          print('::error::' + encoded)"
 
       - name: Check for unused imports / dead code (pyflakes)
         run: |
