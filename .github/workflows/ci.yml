@@ -29,6 +29,18 @@ jobs:
       - name: Run tests
         run: pytest tests/ -v --cov=depscore --cov-report=term-missing
 
+      # TEMPORARY debug step: surfaces the actual pytest failure output as
+      # a check annotation so it's readable via the GitHub API even when
+      # the raw job log isn't directly fetchable. Remove once the 3.9
+      # failure investigated in this PR is confirmed fixed.
+      - name: Debug -- show pytest output on failure
+        if: failure()
+        run: |
+          OUTPUT=$(pytest tests/ -v 2>&1 | tail -60)
+          echo "$OUTPUT"
+          ESCAPED=$(echo "$OUTPUT" | sed 's/%/%25/g; s/\r/%0D/g; s/\n/%0A/g')
+          echo "::error::$ESCAPED"
+
       - name: Check for unused imports / dead code (pyflakes)
         run: |
           pip install pyflakes
