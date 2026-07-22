@@ -13,7 +13,29 @@ from pathlib import Path
 
 import pytest
 
-from depscore.git_miner import GitMiner
+from depscore.git_miner import GitMiner, _parse_git_iso_date
+
+
+def test_parse_git_iso_date_handles_trailing_z():
+    # Regression test: git's %aI (strict ISO, author date) has been
+    # observed to render a UTC commit's offset as a trailing "Z" on some
+    # git versions/environments (this is exactly what broke CI on
+    # Python 3.9/3.10, where fromisoformat() doesn't support "Z" -- that
+    # support was only added in 3.11).
+    parsed = _parse_git_iso_date("2026-07-22T02:13:24Z")
+    assert parsed.year == 2026 and parsed.hour == 2 and parsed.minute == 13
+
+
+def test_parse_git_iso_date_handles_numeric_offset():
+    # The other form git is known to produce for the same semantic
+    # offset -- both must parse to the equivalent instant.
+    parsed = _parse_git_iso_date("2026-07-22T02:13:24+00:00")
+    assert parsed == _parse_git_iso_date("2026-07-22T02:13:24Z")
+
+
+def test_parse_git_iso_date_handles_non_utc_offset():
+    parsed = _parse_git_iso_date("2026-07-20T10:43:21-07:00")
+    assert parsed.hour == 10 and parsed.utcoffset().total_seconds() == -7 * 3600
 
 
 def _init_repo(path: Path) -> None:

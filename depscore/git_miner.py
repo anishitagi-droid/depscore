@@ -31,6 +31,27 @@ class FileChurn:
         return len(self.authors)
 
 
+def _parse_git_iso_date(iso_date: str) -> datetime:
+    """Parse a date string from git's --pretty=format:%aI (strict ISO
+    8601, author date).
+
+    datetime.fromisoformat() only gained support for a trailing "Z"
+    (Zulu/UTC) suffix in Python 3.11 -- on 3.9/3.10 (both still
+    supported per pyproject.toml) it raises ValueError on a "Z"-suffixed
+    string. Whether git actually emits "Z" or "+00:00" for a UTC commit
+    has been observed to depend on the git version/environment (this
+    surfaced as a CI-only failure: it passed locally, where git emitted
+    "+00:00", and failed on the GitHub Actions runner, where the same
+    placeholder emitted "Z" for the same semantic offset) -- so this
+    normalizes "Z" to "+00:00" before parsing rather than assuming
+    either form, which is correct on every supported Python version
+    regardless of which form git happens to produce.
+    """
+    if iso_date.endswith("Z"):
+        iso_date = iso_date[:-1] + "+00:00"
+    return datetime.fromisoformat(iso_date)
+
+
 class GitMiner:
     """Runs git plumbing commands to extract commit + churn data.
 
@@ -101,7 +122,7 @@ class GitMiner:
                 Commit(
                     sha=sha,
                     author=author,
-                    date=datetime.fromisoformat(iso_date),
+                    date=_parse_git_iso_date(iso_date),
                     message=message,
                     files=files,
                 )
