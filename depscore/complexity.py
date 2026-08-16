@@ -50,5 +50,3 @@ def score_file(path: str, repo_root: Path) -> FileComplexity:
 
 def score_files(paths: list[str], repo_root: Path) -> dict[str, FileComplexity]:
     return {path: score_file(path, repo_root) for path in paths}
-# bugfix
-# bugfix2

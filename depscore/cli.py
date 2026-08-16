@@ -10,7 +10,12 @@ from .config import load_weights as load_config_weights
 from .git_miner import GitMiner
 from .graph import build_co_change_graph
 from .ignore import filter_paths
-from .issue_linker import find_bare_references, find_direct_links, enrich_with_github_labels, linkage_rate as calc_linkage_rate
+from .issue_linker import (
+    enrich_with_github_labels,
+    find_bare_references,
+    find_direct_links,
+)
+from .issue_linker import linkage_rate as calc_linkage_rate
 from .report import RENDERERS
 from .scoring import DEFAULT_WEIGHTS, compute_scores
 
@@ -95,8 +100,13 @@ def report(repo, since, top_n, fmt, weights, github_repo, bug_label, output) -> 
 
     py_files = filter_paths(tracked_py_files, repo_root)
     complexity_results = score_files(py_files, repo_root)
+    # cast to float: total_complexity is an int (radon's cyclomatic counts
+    # are integers), but compute_scores' contract is dict[str, float] --
+    # harmless under Python's duck typing today, but the mismatch was
+    # silently relying on that rather than being declared, and would have
+    # bitten a future refactor that assumed the values really were floats.
     complexity_raw = {
-        path: fc.total_complexity
+        path: float(fc.total_complexity)
         for path, fc in complexity_results.items()
         if fc.error is None
     }

@@ -46,7 +46,7 @@ def compute_scores(
     churn_raw: dict[str, float],
     author_counts: dict[str, int],
     complexity_raw: dict[str, float],
-    weights: dict[str, float] = None,
+    weights: dict[str, float] | None = None,
 ) -> list[FileScore]:
     weights = weights or DEFAULT_WEIGHTS
     if set(weights) != set(DEFAULT_WEIGHTS):
