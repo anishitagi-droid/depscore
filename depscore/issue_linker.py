@@ -1,9 +1,9 @@
 """Link commits to issues, with an explicit confidence score per link.
 
 See docs/methodology.md for what each confidence tier means and why.
-v1 ships direct + indirect linking only. Heuristic (timestamp/stack-trace)
-linking is intentionally left out until it can be validated — see
-docs/methodology.md, section 3.
+v1 ships direct + label-only linking only. Indirect (PR-based) and
+heuristic (timestamp/stack-trace) linking are both intentionally left
+out until they can be validated — see docs/methodology.md, section 3.
 """
 
 from __future__ import annotations

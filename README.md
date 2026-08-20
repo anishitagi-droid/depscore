@@ -1,5 +1,8 @@
 # depscore
 
+[![CI](https://github.com/anishitagi-droid/depscore/actions/workflows/ci.yml/badge.svg)](https://github.com/anishitagi-droid/depscore/actions)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 **Find the files actually causing your bugs — not just the ones that look scary.**
 
 Most static analysis tools tell you a file is complex. `depscore` tells you
@@ -85,18 +88,18 @@ breakdown. Roughly:
 | Link type | Example | Confidence |
 |---|---|---|
 | Direct | commit message contains `fixes #123` | 1.0 |
-| Indirect | commit merged via PR that closes issue #123 | 0.8 |
 | Label-only | commit references issue #123, issue has `bug` label | 0.6 |
 
-Only direct and indirect linking ship in v1. Heuristic (timestamp/stack-trace)
-linking is planned for v2 — see [docs/methodology.md](docs/methodology.md).
+Only direct and label-only linking ship in v1. Indirect (PR-based) and
+heuristic (timestamp/stack-trace) linking are both planned for v2 — see
+[docs/methodology.md](docs/methodology.md).
 
 ## Scope of v1
 
 - **Language:** Python only (more languages after the scoring model proves out)
 - **Issue tracker:** GitHub only
 - **Output:** CLI table, Markdown, JSON — no web UI yet
-- **Linking:** direct + indirect only
+- **Linking:** direct + label-only only
 
 ## Project layout
 
@@ -104,8 +107,10 @@ linking is planned for v2 — see [docs/methodology.md](docs/methodology.md).
 depscore/
 ├── depscore/
 │   ├── cli.py           # command-line entry point
+│   ├── config.py         # .depscore.toml config file loading
 │   ├── git_miner.py      # churn & commit history extraction
 │   ├── complexity.py     # per-file complexity scoring (via radon)
+│   ├── ignore.py         # .depscoreignore filtering (generated/vendored files)
 │   ├── issue_linker.py   # commit → issue linking + confidence
 │   ├── graph.py          # file nodes + co-change edges
 │   ├── scoring.py        # normalization + composite risk score

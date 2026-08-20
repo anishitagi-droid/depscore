@@ -40,8 +40,8 @@ score** rather than being treated as certain:
 | Link type | Signal | Confidence | Shipped in v1? |
 |---|---|---|---|
 | Direct | Commit message contains `fixes #N` / `closes #N` / `resolves #N` | 1.0 | Yes |
-| Indirect | Commit is part of a PR that GitHub recorded as closing issue #N | 0.8 | Yes |
 | Label-only | Issue #N referenced (not closed) and issue has a `bug` label | 0.6 | Yes |
+| Indirect | Commit is part of a PR that GitHub recorded as closing issue #N | 0.8 | **No — planned v2** |
 | Heuristic | Commit lands within N days of issue filing and touches a file/function named in the issue body or stack trace | 0.3–0.5 | **No — planned v2** |
 
 A file's incident score is the confidence-weighted sum of bug-linked
